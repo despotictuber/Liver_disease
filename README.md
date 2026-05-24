@@ -2,7 +2,7 @@
 title: Liver Disease Prediction System
 emoji: 🫀
 colorFrom: red
-colorTo: orange
+colorTo: yellow
 sdk: docker
 pinned: false
 ---
