@@ -5,7 +5,7 @@ import os
 import uuid
 from datetime import datetime
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, redirect, render_template, url_for
 
 from app.config import config_map
 from app.extensions import bcrypt, db, login_manager
@@ -46,6 +46,14 @@ def create_app(config_name: str = "development") -> Flask:
     )
     if not skip_check:
         _check_prediction_artifacts(app)
+
+    # Root redirect
+    @app.route("/")
+    def index():
+        from flask_login import current_user
+        if current_user.is_authenticated:
+            return redirect(url_for("dashboard.dashboard"))
+        return redirect(url_for("auth.login"))
 
     # Register global error handlers
     _register_error_handlers(app)
