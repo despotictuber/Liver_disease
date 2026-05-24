@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Logs – Liver Disease Prediction System</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 2rem 1rem;
+            color: #333;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #ddd;
+        }
+        nav a { color: #2563eb; text-decoration: none; font-size: 0.9rem; }
+        nav a:hover { text-decoration: underline; }
+        h1 { margin-top: 0; font-size: 1.5rem; color: #1e3a5f; }
+        .card {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+        h2 { font-size: 1.1rem; color: #374151; margin-top: 0; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+            min-width: 800px;
+        }
+        th {
+            text-align: left;
+            padding: 0.6rem 0.75rem;
+            background: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+            color: #374151;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+        td {
+            padding: 0.6rem 0.75rem;
+            border-bottom: 1px solid #f3f4f6;
+            color: #111827;
+            vertical-align: top;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f9fafb; }
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .badge-deployed { background: #dcfce7; color: #166534; }
+        .badge-not-deployed { background: #f3f4f6; color: #6b7280; }
+        .badge-algorithm { background: #dbeafe; color: #1e40af; }
+        .metric { font-variant-numeric: tabular-nums; }
+        .confusion-matrix {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+            width: 100px;
+            font-size: 0.75rem;
+        }
+        .cm-cell {
+            padding: 0.2rem 0.4rem;
+            text-align: center;
+            border-radius: 3px;
+        }
+        .cm-tp { background: #dcfce7; color: #166534; }
+        .cm-tn { background: #dbeafe; color: #1e40af; }
+        .cm-fp { background: #fef9c3; color: #854d0e; }
+        .cm-fn { background: #fee2e2; color: #991b1b; }
+        .feature-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            font-size: 0.78rem;
+            color: #374151;
+        }
+        .feature-list li::before { content: "• "; color: #9ca3af; }
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .alert-danger  { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .alert-warning { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .empty-state { color: #9ca3af; font-style: italic; text-align: center; padding: 1rem 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <strong>Liver Disease Prediction System</strong>
+            <div>
+                <a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('admin.users') }}">Manage Users</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('auth.logout') }}">Sign Out</a>
+            </div>
+        </nav>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h1>Model Logs</h1>
+        <p style="color:#6b7280; margin-top:-0.5rem; margin-bottom:1.5rem;">
+            All trained model versions with evaluation metrics and confusion matrix data.
+            (Implements Requirements 8.3, 8.4)
+        </p>
+
+        <div class="card">
+            {% if parsed_logs %}
+                <table aria-label="Model training logs">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Algorithm</th>
+                            <th scope="col">Accuracy</th>
+                            <th scope="col">Precision</th>
+                            <th scope="col">Recall</th>
+                            <th scope="col">F1 Score</th>
+                            <th scope="col">Confusion Matrix</th>
+                            <th scope="col">Feature Set</th>
+                            <th scope="col">Trained At</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in parsed_logs %}
+                            {% set log = item.log %}
+                            {% set features = item.features %}
+                            <tr>
+                                <td>{{ log.id }}</td>
+                                <td>
+                                    <span class="badge badge-algorithm">
+                                        {{ log.algorithm.replace('_', ' ').title() }}
+                                    </span>
+                                </td>
+                                <td class="metric">{{ "%.4f"|format(log.accuracy) }}</td>
+                                <td class="metric">{{ "%.4f"|format(log.precision_score) }}</td>
+                                <td class="metric">{{ "%.4f"|format(log.recall) }}</td>
+                                <td class="metric">{{ "%.4f"|format(log.f1_score) }}</td>
+                                <td>
+                                    <!-- Confusion matrix grid (Requirement 8.3) -->
+                                    <div class="confusion-matrix"
+                                         aria-label="Confusion matrix: TP={{ log.tp }}, FP={{ log.fp }}, FN={{ log.fn }}, TN={{ log.tn }}">
+                                        <div class="cm-cell cm-tp" title="True Positive">TP<br>{{ log.tp }}</div>
+                                        <div class="cm-cell cm-fp" title="False Positive">FP<br>{{ log.fp }}</div>
+                                        <div class="cm-cell cm-fn" title="False Negative">FN<br>{{ log.fn }}</div>
+                                        <div class="cm-cell cm-tn" title="True Negative">TN<br>{{ log.tn }}</div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if features %}
+                                        <ul class="feature-list">
+                                            {% for f in features %}
+                                                <li>{{ f }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        <span style="color:#9ca3af;">—</span>
+                                    {% endif %}
+                                </td>
+                                <td style="white-space:nowrap;">
+                                    {{ log.trained_at.strftime('%Y-%m-%d %H:%M') }}
+                                </td>
+                                <td>
+                                    {% if log.deployed %}
+                                        <span class="badge badge-deployed">Deployed</span>
+                                    {% else %}
+                                        <span class="badge badge-not-deployed">Archived</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty-state">No model versions have been trained yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

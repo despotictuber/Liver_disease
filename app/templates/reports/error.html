@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Generation Error – Liver Disease Prediction System</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 2rem 1rem;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #ddd;
+        }
+        nav a { color: #2563eb; text-decoration: none; font-size: 0.9rem; }
+        nav a:hover { text-decoration: underline; }
+        .card {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            margin-bottom: 1.5rem;
+        }
+        h1 { margin-top: 0; font-size: 1.5rem; color: #991b1b; }
+        .error-icon { font-size: 3rem; margin-bottom: 1rem; }
+        .reference-code {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 1rem;
+            color: #991b1b;
+            margin: 0.5rem 0 1rem;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1.5rem;
+        }
+        .btn {
+            padding: 0.6rem 1.25rem;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            display: inline-block;
+        }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-secondary { background: #e5e7eb; color: #374151; }
+        .btn-secondary:hover { background: #d1d5db; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <strong>Liver Disease Prediction System</strong>
+            <div>
+                <a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('auth.logout') }}">Sign Out</a>
+            </div>
+        </nav>
+
+        <div class="card">
+            <div class="error-icon" aria-hidden="true">⚠️</div>
+            <h1>Report Generation Failed</h1>
+            <p>
+                An error occurred while generating the PDF report. The prediction result
+                is still available and has not been affected.
+            </p>
+            <p>Please try again later. If the problem persists, contact your system administrator
+               and provide the reference code below.</p>
+
+            {% if reference_code %}
+            <p>
+                Reference code:
+                <span class="reference-code" aria-label="Error reference code">{{ reference_code }}</span>
+            </p>
+            {% endif %}
+
+            <div class="actions">
+                <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-primary">
+                    Back to Dashboard
+                </a>
+                <a href="{{ url_for('prediction.predict_form') }}" class="btn btn-secondary">
+                    New Prediction
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Data Entry – Liver Disease Prediction System</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 2rem 1rem;
+            color: #333;
+        }
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #ddd;
+        }
+        nav a { color: #2563eb; text-decoration: none; font-size: 0.9rem; }
+        nav a:hover { text-decoration: underline; }
+        .card {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+        h1 { margin-top: 0; font-size: 1.5rem; color: #1e3a5f; }
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+            margin: 1.5rem 0 0.75rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        label {
+            font-size: 0.875rem;
+            font-weight: bold;
+            color: #374151;
+            margin-bottom: 0.25rem;
+        }
+        label .hint {
+            font-weight: normal;
+            color: #9ca3af;
+            font-size: 0.8rem;
+        }
+        input[type="number"],
+        input[type="text"],
+        select {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            width: 100%;
+            transition: border-color 0.15s;
+        }
+        input[type="number"]:focus,
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+        }
+        .field-error {
+            border-color: #ef4444 !important;
+        }
+        .error-msg {
+            color: #dc2626;
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .alert-danger  { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .alert-warning { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .alert-info    { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+        .btn-submit {
+            margin-top: 1.75rem;
+            width: 100%;
+            padding: 0.75rem;
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.15s;
+        }
+        .btn-submit:hover { background: #1d4ed8; }
+        @media (max-width: 540px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .form-group.full-width { grid-column: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <strong>Liver Disease Prediction System</strong>
+            <div>
+                <a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('auth.logout') }}">Sign Out</a>
+            </div>
+        </nav>
+
+        <div class="card">
+            <h1>Patient Data Entry</h1>
+            <p style="color:#6b7280; margin-top:0;">Enter the patient's medical parameters to generate a liver disease prediction.</p>
+
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Validation summary -->
+            {% if errors %}
+                <div class="alert alert-danger" role="alert">
+                    <strong>Please correct the following errors before submitting:</strong>
+                    <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem;">
+                        {% for field, msg in errors.items() %}
+                            <li>{{ msg }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('prediction.predict') }}" novalidate>
+
+                <!-- Demographics -->
+                <div class="section-title">Demographics</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="age">
+                            Age <span class="hint">(1–120, whole number)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="age"
+                            name="age"
+                            min="1"
+                            max="120"
+                            step="1"
+                            value="{{ form_data.get('age', '') }}"
+                            class="{{ 'field-error' if 'age' in errors else '' }}"
+                            aria-describedby="{{ 'age-error' if 'age' in errors else '' }}"
+                            required
+                        >
+                        {% if 'age' in errors %}
+                            <span class="error-msg" id="age-error" role="alert">{{ errors['age'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select
+                            id="gender"
+                            name="gender"
+                            class="{{ 'field-error' if 'gender' in errors else '' }}"
+                            aria-describedby="{{ 'gender-error' if 'gender' in errors else '' }}"
+                            required
+                        >
+                            <option value="" disabled {% if not form_data.get('gender') %}selected{% endif %}>Select gender</option>
+                            <option value="Male"   {% if form_data.get('gender') == 'Male'   %}selected{% endif %}>Male</option>
+                            <option value="Female" {% if form_data.get('gender') == 'Female' %}selected{% endif %}>Female</option>
+                        </select>
+                        {% if 'gender' in errors %}
+                            <span class="error-msg" id="gender-error" role="alert">{{ errors['gender'] }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Bilirubin -->
+                <div class="section-title">Bilirubin</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="total_bilirubin">
+                            Total Bilirubin <span class="hint">(0.1–75.0 mg/dL)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="total_bilirubin"
+                            name="total_bilirubin"
+                            min="0.1"
+                            max="75.0"
+                            step="0.1"
+                            value="{{ form_data.get('total_bilirubin', '') }}"
+                            class="{{ 'field-error' if 'total_bilirubin' in errors else '' }}"
+                            aria-describedby="{{ 'total_bilirubin-error' if 'total_bilirubin' in errors else '' }}"
+                            required
+                        >
+                        {% if 'total_bilirubin' in errors %}
+                            <span class="error-msg" id="total_bilirubin-error" role="alert">{{ errors['total_bilirubin'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="direct_bilirubin">
+                            Direct Bilirubin <span class="hint">(0.0–20.0 mg/dL)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="direct_bilirubin"
+                            name="direct_bilirubin"
+                            min="0.0"
+                            max="20.0"
+                            step="0.1"
+                            value="{{ form_data.get('direct_bilirubin', '') }}"
+                            class="{{ 'field-error' if 'direct_bilirubin' in errors else '' }}"
+                            aria-describedby="{{ 'direct_bilirubin-error' if 'direct_bilirubin' in errors else '' }}"
+                            required
+                        >
+                        {% if 'direct_bilirubin' in errors %}
+                            <span class="error-msg" id="direct_bilirubin-error" role="alert">{{ errors['direct_bilirubin'] }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Enzymes -->
+                <div class="section-title">Liver Enzymes</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="alkaline_phosphotase">
+                            Alkaline Phosphotase <span class="hint">(20–2000 IU/L)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="alkaline_phosphotase"
+                            name="alkaline_phosphotase"
+                            min="20"
+                            max="2000"
+                            step="1"
+                            value="{{ form_data.get('alkaline_phosphotase', '') }}"
+                            class="{{ 'field-error' if 'alkaline_phosphotase' in errors else '' }}"
+                            aria-describedby="{{ 'alkaline_phosphotase-error' if 'alkaline_phosphotase' in errors else '' }}"
+                            required
+                        >
+                        {% if 'alkaline_phosphotase' in errors %}
+                            <span class="error-msg" id="alkaline_phosphotase-error" role="alert">{{ errors['alkaline_phosphotase'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="alamine_aminotransferase">
+                            Alamine Aminotransferase <span class="hint">(1–2000 IU/L)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="alamine_aminotransferase"
+                            name="alamine_aminotransferase"
+                            min="1"
+                            max="2000"
+                            step="1"
+                            value="{{ form_data.get('alamine_aminotransferase', '') }}"
+                            class="{{ 'field-error' if 'alamine_aminotransferase' in errors else '' }}"
+                            aria-describedby="{{ 'alamine_aminotransferase-error' if 'alamine_aminotransferase' in errors else '' }}"
+                            required
+                        >
+                        {% if 'alamine_aminotransferase' in errors %}
+                            <span class="error-msg" id="alamine_aminotransferase-error" role="alert">{{ errors['alamine_aminotransferase'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="aspartate_aminotransferase">
+                            Aspartate Aminotransferase <span class="hint">(1–5000 IU/L)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="aspartate_aminotransferase"
+                            name="aspartate_aminotransferase"
+                            min="1"
+                            max="5000"
+                            step="1"
+                            value="{{ form_data.get('aspartate_aminotransferase', '') }}"
+                            class="{{ 'field-error' if 'aspartate_aminotransferase' in errors else '' }}"
+                            aria-describedby="{{ 'aspartate_aminotransferase-error' if 'aspartate_aminotransferase' in errors else '' }}"
+                            required
+                        >
+                        {% if 'aspartate_aminotransferase' in errors %}
+                            <span class="error-msg" id="aspartate_aminotransferase-error" role="alert">{{ errors['aspartate_aminotransferase'] }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Proteins -->
+                <div class="section-title">Proteins</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="total_proteins">
+                            Total Proteins <span class="hint">(2.0–10.0 g/dL)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="total_proteins"
+                            name="total_proteins"
+                            min="2.0"
+                            max="10.0"
+                            step="0.1"
+                            value="{{ form_data.get('total_proteins', '') }}"
+                            class="{{ 'field-error' if 'total_proteins' in errors else '' }}"
+                            aria-describedby="{{ 'total_proteins-error' if 'total_proteins' in errors else '' }}"
+                            required
+                        >
+                        {% if 'total_proteins' in errors %}
+                            <span class="error-msg" id="total_proteins-error" role="alert">{{ errors['total_proteins'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="albumin">
+                            Albumin <span class="hint">(0.5–6.0 g/dL)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="albumin"
+                            name="albumin"
+                            min="0.5"
+                            max="6.0"
+                            step="0.1"
+                            value="{{ form_data.get('albumin', '') }}"
+                            class="{{ 'field-error' if 'albumin' in errors else '' }}"
+                            aria-describedby="{{ 'albumin-error' if 'albumin' in errors else '' }}"
+                            required
+                        >
+                        {% if 'albumin' in errors %}
+                            <span class="error-msg" id="albumin-error" role="alert">{{ errors['albumin'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="albumin_globulin_ratio">
+                            Albumin/Globulin Ratio <span class="hint">(0.1–3.0)</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="albumin_globulin_ratio"
+                            name="albumin_globulin_ratio"
+                            min="0.1"
+                            max="3.0"
+                            step="0.01"
+                            value="{{ form_data.get('albumin_globulin_ratio', '') }}"
+                            class="{{ 'field-error' if 'albumin_globulin_ratio' in errors else '' }}"
+                            aria-describedby="{{ 'albumin_globulin_ratio-error' if 'albumin_globulin_ratio' in errors else '' }}"
+                            required
+                        >
+                        {% if 'albumin_globulin_ratio' in errors %}
+                            <span class="error-msg" id="albumin_globulin_ratio-error" role="alert">{{ errors['albumin_globulin_ratio'] }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Algorithm selection -->
+                <div class="section-title">Algorithm</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="algorithm">Prediction Algorithm</label>
+                        <select id="algorithm" name="algorithm">
+                            <option value="random_forest"       {% if form_data.get('algorithm', 'random_forest') == 'random_forest'       %}selected{% endif %}>Random Forest (default)</option>
+                            <option value="logistic_regression" {% if form_data.get('algorithm') == 'logistic_regression' %}selected{% endif %}>Logistic Regression</option>
+                            <option value="decision_tree"       {% if form_data.get('algorithm') == 'decision_tree'       %}selected{% endif %}>Decision Tree</option>
+                            <option value="svm"                 {% if form_data.get('algorithm') == 'svm'                 %}selected{% endif %}>Support Vector Machine (SVM)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">Run Prediction</button>
+
+                <!-- Progress overlay (hidden by default) -->
+                <div id="progressOverlay" style="display:none; margin-top:1.5rem;">
+                    <div style="text-align:center; padding:1.5rem 0;">
+                        <div style="font-size:1rem; font-weight:bold; color:#1e3a5f; margin-bottom:0.75rem;" id="progressText">
+                            Analyzing patient data...
+                        </div>
+                        <div style="height:8px; background:#e5e7eb; border-radius:4px; overflow:hidden; max-width:400px; margin:0 auto;">
+                            <div id="progressBar" style="height:100%; width:0%; background:linear-gradient(90deg, #2563eb, #7c3aed); border-radius:4px; transition:width 0.3s ease;"></div>
+                        </div>
+                        <div style="font-size:0.8rem; color:#9ca3af; margin-top:0.5rem;" id="progressStep">
+                            Step 1/4: Validating input...
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('submitBtn').addEventListener('click', function(e) {
+            var form = this.closest('form');
+            // Let HTML5 validation run first
+            if (!form.checkValidity()) return;
+
+            // Show progress overlay, hide button
+            this.style.display = 'none';
+            document.getElementById('progressOverlay').style.display = 'block';
+
+            var bar = document.getElementById('progressBar');
+            var text = document.getElementById('progressText');
+            var step = document.getElementById('progressStep');
+
+            var steps = [
+                { pct: 25, text: 'Analyzing patient data...', step: 'Step 1/4: Validating input...' },
+                { pct: 50, text: 'Preprocessing features...', step: 'Step 2/4: Normalizing values...' },
+                { pct: 75, text: 'Running ML model...', step: 'Step 3/4: Computing prediction...' },
+                { pct: 95, text: 'Generating results...', step: 'Step 4/4: Saving to database...' }
+            ];
+
+            var i = 0;
+            function advance() {
+                if (i < steps.length) {
+                    bar.style.width = steps[i].pct + '%';
+                    text.textContent = steps[i].text;
+                    step.textContent = steps[i].step;
+                    i++;
+                    setTimeout(advance, 600);
+                }
+            }
+            advance();
+        });
+    </script>
+</body>
+</html>

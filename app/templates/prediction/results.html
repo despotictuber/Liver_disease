@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Results – Liver Disease Prediction System</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 2rem 1rem;
+            color: #333;
+        }
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #ddd;
+        }
+        nav a { color: #2563eb; text-decoration: none; font-size: 0.9rem; }
+        nav a:hover { text-decoration: underline; }
+        .card {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            margin-bottom: 1.5rem;
+        }
+        h1 { margin-top: 0; font-size: 1.5rem; color: #1e3a5f; }
+        h2 { font-size: 1.1rem; color: #374151; margin-top: 0; }
+        .result-banner {
+            padding: 1.25rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .result-banner.positive {
+            background: #fee2e2;
+            border: 2px solid #fca5a5;
+            color: #991b1b;
+        }
+        .result-banner.negative {
+            background: #dcfce7;
+            border: 2px solid #86efac;
+            color: #166534;
+        }
+        .result-label {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        .result-icon {
+            font-size: 2rem;
+            line-height: 1;
+        }
+        .probability-bar-container {
+            margin-top: 0.75rem;
+        }
+        .probability-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-bottom: 0.25rem;
+        }
+        .probability-bar {
+            height: 12px;
+            background: #e5e7eb;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .probability-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.4s ease;
+        }
+        .probability-fill.high { background: #ef4444; }
+        .probability-fill.medium { background: #f59e0b; }
+        .probability-fill.low { background: #22c55e; }
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+            margin: 1.25rem 0 0.75rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem 1.5rem;
+        }
+        .detail-item { display: flex; flex-direction: column; padding: 0.4rem 0; }
+        .detail-item dt {
+            font-size: 0.8rem;
+            color: #9ca3af;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .detail-item dd {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #111827;
+            font-weight: 500;
+        }
+        .algorithm-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1.5rem;
+        }
+        .btn {
+            padding: 0.6rem 1.25rem;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            display: inline-block;
+        }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-secondary { background: #e5e7eb; color: #374151; }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-success { background: #16a34a; color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .timestamp { font-size: 0.8rem; color: #9ca3af; margin-top: 0.5rem; }
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .alert-danger  { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .alert-warning { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .alert-info    { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+        @media (max-width: 540px) {
+            .detail-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <strong>Liver Disease Prediction System</strong>
+            <div>
+                <a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('prediction.predict_form') }}">New Prediction</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('auth.logout') }}">Sign Out</a>
+            </div>
+        </nav>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <h1>Prediction Results</h1>
+
+            <!-- Result banner (Requirement 8.2) -->
+            {% set pct = prediction.probability * 100 %}
+            {% set is_risky = pct >= 50 %}
+            <div class="result-banner {{ 'positive' if is_risky else 'negative' }}" role="status" aria-live="polite">
+                <span class="result-icon" aria-hidden="true">{{ '⚠️' if is_risky else '✅' }}</span>
+                <div>
+                    {% if is_risky %}
+                        <div class="result-label">{{ prediction.label }}</div>
+                        <div style="font-size:0.875rem; margin-top:0.25rem;">
+                            Probability of liver disease: <strong>{{ "%.1f"|format(pct) }}%</strong>
+                        </div>
+                    {% else %}
+                        <div class="result-label">You are Safe — No Liver Disease Detected</div>
+                        <div style="font-size:0.875rem; margin-top:0.25rem;">
+                            Risk probability is low: <strong>{{ "%.1f"|format(pct) }}%</strong> — well below the 50% threshold.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Probability bar -->
+            <div class="probability-bar-container">
+                <div class="probability-label">
+                    <span>Probability Score</span>
+                    <span>{{ "%.1f"|format(pct) }}%</span>
+                </div>
+                <div class="probability-bar" role="progressbar"
+                     aria-valuenow="{{ "%.1f"|format(pct) }}"
+                     aria-valuemin="0" aria-valuemax="100"
+                     aria-label="Probability of liver disease: {{ '%.1f'|format(pct) }}%">
+                    <div class="probability-fill {{ 'high' if pct >= 60 else ('medium' if pct >= 50 else 'low') }}"
+                         style="width: {{ pct }}%;"></div>
+                </div>
+            </div>
+
+            <!-- Algorithm used -->
+            <div class="section-title">Algorithm</div>
+            <p>
+                <span class="algorithm-badge">{{ prediction.algorithm.replace('_', ' ').title() }}</span>
+            </p>
+
+            <!-- Prediction metadata -->
+            <p class="timestamp">
+                Prediction ID: #{{ prediction.id }}
+                &nbsp;·&nbsp;
+                Generated: {{ prediction.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}
+            </p>
+        </div>
+
+        <!-- Patient information -->
+        <div class="card">
+            <h2>Patient Information</h2>
+
+            <div class="section-title">Demographics</div>
+            <dl class="detail-grid">
+                <div class="detail-item">
+                    <dt>Age</dt>
+                    <dd>{{ patient.age }} years</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>Gender</dt>
+                    <dd>{{ patient.gender }}</dd>
+                </div>
+            </dl>
+
+            <div class="section-title">Bilirubin</div>
+            <dl class="detail-grid">
+                <div class="detail-item">
+                    <dt>Total Bilirubin</dt>
+                    <dd>{{ patient.total_bilirubin }} mg/dL</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>Direct Bilirubin</dt>
+                    <dd>{{ patient.direct_bilirubin }} mg/dL</dd>
+                </div>
+            </dl>
+
+            <div class="section-title">Liver Enzymes</div>
+            <dl class="detail-grid">
+                <div class="detail-item">
+                    <dt>Alkaline Phosphotase</dt>
+                    <dd>{{ patient.alkaline_phosphotase }} IU/L</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>Alamine Aminotransferase</dt>
+                    <dd>{{ patient.alamine_aminotransferase }} IU/L</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>Aspartate Aminotransferase</dt>
+                    <dd>{{ patient.aspartate_aminotransferase }} IU/L</dd>
+                </div>
+            </dl>
+
+            <div class="section-title">Proteins</div>
+            <dl class="detail-grid">
+                <div class="detail-item">
+                    <dt>Total Proteins</dt>
+                    <dd>{{ patient.total_proteins }} g/dL</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>Albumin</dt>
+                    <dd>{{ patient.albumin }} g/dL</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>Albumin/Globulin Ratio</dt>
+                    <dd>{{ patient.albumin_globulin_ratio }}</dd>
+                </div>
+            </dl>
+        </div>
+
+        <!-- Actions -->
+        <div class="card">
+            <h2>Actions</h2>
+            <div class="actions">
+                {% if report %}
+                    <a href="{{ url_for('reports.download', report_id=report.id) }}"
+                       class="btn btn-success"
+                       aria-label="Download PDF report for prediction #{{ prediction.id }}">
+                        Download PDF Report
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('reports.download', report_id=prediction.id) }}"
+                       class="btn btn-success"
+                       aria-label="Generate and download PDF report for prediction #{{ prediction.id }}">
+                        Generate &amp; Download Report
+                    </a>
+                {% endif %}
+                <a href="{{ url_for('prediction.predict_form') }}" class="btn btn-secondary">
+                    New Prediction
+                </a>
+                <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">
+                    Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users – Liver Disease Prediction System</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 2rem 1rem;
+            color: #333;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #ddd;
+        }
+        nav a { color: #2563eb; text-decoration: none; font-size: 0.9rem; }
+        nav a:hover { text-decoration: underline; }
+        h1 { margin-top: 0; font-size: 1.5rem; color: #1e3a5f; }
+        .card {
+            background: #fff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th {
+            text-align: left;
+            padding: 0.6rem 0.75rem;
+            background: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+            color: #374151;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        td {
+            padding: 0.6rem 0.75rem;
+            border-bottom: 1px solid #f3f4f6;
+            color: #111827;
+            vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f9fafb; }
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .badge-admin   { background: #ede9fe; color: #5b21b6; }
+        .badge-user    { background: #dbeafe; color: #1e40af; }
+        .badge-active  { background: #dcfce7; color: #166534; }
+        .badge-locked  { background: #fee2e2; color: #991b1b; }
+        .btn {
+            padding: 0.35rem 0.85rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            display: inline-block;
+        }
+        .btn-lock   { background: #fee2e2; color: #991b1b; }
+        .btn-lock:hover   { background: #fca5a5; }
+        .btn-unlock { background: #dcfce7; color: #166534; }
+        .btn-unlock:hover { background: #86efac; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .alert-danger  { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .alert-warning { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .empty-state { color: #9ca3af; font-style: italic; text-align: center; padding: 1rem 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <strong>Liver Disease Prediction System</strong>
+            <div>
+                <a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('admin.model_logs') }}">Model Logs</a>
+                &nbsp;|&nbsp;
+                <a href="{{ url_for('auth.logout') }}">Sign Out</a>
+            </div>
+        </nav>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h1>Manage Users</h1>
+        <p style="color:#6b7280; margin-top:-0.5rem; margin-bottom:1.5rem;">
+            All registered user accounts. Lock or unlock accounts as needed.
+        </p>
+
+        <div class="card">
+            {% if users %}
+                <table aria-label="User accounts">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Username</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Failed Logins</th>
+                            <th scope="col">Created At</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                            <tr>
+                                <td>{{ user.id }}</td>
+                                <td>
+                                    <strong>{{ user.username }}</strong>
+                                    {% if user.id == current_user.id %}
+                                        <span style="font-size:0.75rem; color:#9ca3af;">(you)</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {{ 'badge-admin' if user.role == 'admin' else 'badge-user' }}">
+                                        {{ user.role }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {{ 'badge-active' if user.status == 'active' else 'badge-locked' }}">
+                                        {{ user.status }}
+                                    </span>
+                                </td>
+                                <td>{{ user.failed_logins }}</td>
+                                <td style="white-space:nowrap;">
+                                    {{ user.created_at.strftime('%Y-%m-%d') }}
+                                </td>
+                                <td>
+                                    {% if user.id != current_user.id %}
+                                        {% if user.status == 'active' %}
+                                            <form method="POST"
+                                                  action="{{ url_for('admin.lock_user', user_id=user.id) }}"
+                                                  style="display:inline;"
+                                                  onsubmit="return confirm('Lock account for {{ user.username }}?');">
+                                                <button type="submit" class="btn btn-lock"
+                                                        aria-label="Lock account for {{ user.username }}">
+                                                    Lock
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <form method="POST"
+                                                  action="{{ url_for('admin.unlock_user', user_id=user.id) }}"
+                                                  style="display:inline;"
+                                                  onsubmit="return confirm('Unlock account for {{ user.username }}?');">
+                                                <button type="submit" class="btn btn-unlock"
+                                                        aria-label="Unlock account for {{ user.username }}">
+                                                    Unlock
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    {% else %}
+                                        <span style="color:#9ca3af; font-size:0.8rem;">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty-state">No users found.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

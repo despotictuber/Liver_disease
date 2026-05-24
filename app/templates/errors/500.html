@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>500 – Internal Server Error | Liver Disease Prediction System</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+        }
+        .card {
+            background: #fff;
+            padding: 3rem 2.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+        }
+        .error-code {
+            font-size: 5rem;
+            font-weight: bold;
+            color: #e5e7eb;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: #1e3a5f;
+            margin: 0 0 0.75rem;
+        }
+        p {
+            color: #6b7280;
+            margin: 0 0 1.25rem;
+            line-height: 1.6;
+        }
+        .reference-box {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 2rem;
+            font-size: 0.875rem;
+            color: #374151;
+        }
+        .reference-box strong {
+            font-family: monospace;
+            letter-spacing: 0.05em;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 0.6rem 1.25rem;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-secondary { background: #e5e7eb; color: #374151; }
+        .btn-secondary:hover { background: #d1d5db; }
+    </style>
+</head>
+<body>
+    <div class="card" role="main">
+        <div class="error-code" aria-hidden="true">500</div>
+        <h1>Internal Server Error</h1>
+        <p>
+            An unexpected error occurred while processing your request.
+            The error has been logged and our team has been notified.
+            Please try again in a few moments.
+        </p>
+
+        {% if reference_code %}
+        <div class="reference-box" aria-label="Error reference code">
+            Reference code: <strong>{{ reference_code }}</strong>
+        </div>
+        {% endif %}
+
+        <div class="actions">
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Login</a>
+        </div>
+    </div>
+</body>
+</html>
